@@ -16,6 +16,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23EFE2C4'/%3E%3Cpath d='M16 4C22 11 22 19 16 26 10 19 10 11 16 4Z' fill='%23C2271B' stroke='%231C1209' stroke-width='1.4'/%3E%3C/svg%3E">
 <script>
 /* Fallback: if WebGL is missing or the 3D script fails to load, show a plain readable invitation instead of a blank page. */
+// Always start at the gate: a restored mid-journey scroll on reload leaves the 3D scene out of step with the page.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 (function () {
   var d = document.documentElement, fb = function () { if (!window.__kohbarReady) d.classList.add('fallback'); };
   try { var c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) fb(); } catch (e) { fb(); }
@@ -42,7 +44,7 @@
   --gutter-r:max(16px, env(safe-area-inset-right, 0px));
   color-scheme:light;
 }
-html{background:var(--paper)}
+html{background:var(--paper);overflow-x:clip}
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto !important}
 .lenis.lenis-stopped{overflow:hidden}
@@ -89,7 +91,16 @@ a{color:inherit}
 .sound[aria-pressed="true"] .bars i{animation:bar .9s ease-in-out infinite}
 .sound[aria-pressed="true"] .bars i:nth-child(2){animation-delay:.2s}.sound[aria-pressed="true"] .bars i:nth-child(3){animation-delay:.4s}
 @keyframes bar{50%{height:12px}}
-@media (max-width:860px){.chapters{display:none}}
+@media (max-width:860px){
+  .chapters{display:none}
+  /* a soft wash of the current paper colour keeps the header readable over any scene */
+  .top{gap:10px;padding-bottom:22px;background:linear-gradient(to bottom,color-mix(in srgb,var(--paper) 94%,transparent) 55%,transparent)}
+  .mark{margin-right:auto}
+  .sound{width:44px;padding:0;justify-content:center}
+  .sound .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .sound .bars{height:14px;gap:3px}.sound .bars i{width:2.5px;height:5px}
+  @keyframes bar{50%{height:14px}}
+}
 
 /* ---------- journey ---------- */
 main{position:relative;z-index:1}
@@ -97,7 +108,12 @@ main{position:relative;z-index:1}
 .stick{position:sticky;top:0;height:100vh;height:100svh;box-sizing:border-box;padding:96px var(--gutter-r) 40px var(--gutter-l);display:flex;align-items:center}
 
 /* hero */
-.hero{flex-direction:column;justify-content:space-between;align-items:stretch;text-align:center;padding-top:96px;padding-bottom:32px}
+.hero{flex-direction:column;justify-content:flex-start;align-items:stretch;text-align:center;padding-top:96px;padding-bottom:32px}
+/* on wide screens the crest is invisible (its children lay out in the hero as before) */
+.crest{display:contents}
+.jharokha{display:none}
+.hero .names{margin-block:auto}
+.hero .hint{align-self:center;margin-top:10px}
 .greet{margin:0;font-family:var(--script);font-size:clamp(20px,2.2vw,28px)}
 .greet [data-guest]{color:var(--accent)}
 .names{text-shadow:0 0 22px var(--paper),0 0 6px var(--paper);margin:0;display:flex;justify-content:space-between;align-items:center;gap:2vw;font-family:var(--names);font-weight:400;font-size:clamp(50px,7.4vw,132px);line-height:1.35;letter-spacing:.005em;pointer-events:none}
@@ -106,6 +122,8 @@ main{position:relative;z-index:1}
 .names .n-hi{font-family:var(--script);font-weight:700;font-size:.36em;line-height:1.5;color:var(--accent);padding-top:.1em;text-shadow:0 0 6px var(--paper),0 0 14px var(--paper),0 0 26px var(--paper),0 0 2px var(--paper)}
 .names .n-l{text-align:left;align-items:flex-start}.names .n-r{text-align:right;align-items:flex-end}
 .hero-foot{display:flex;flex-direction:column;align-items:center;gap:10px}
+/* paper halo so the lines stay legible where they cross the palace steps and domes */
+.greet,.hero-foot .line,.hero-foot .when,.hero .hint{text-shadow:0 0 14px var(--paper),0 0 6px var(--paper),0 0 2px var(--paper)}
 .hero-foot .line{margin:0;font-size:clamp(17px,1.5vw,21px);max-width:46ch}
 .hero-foot .when{margin:0;font:500 13px/1.4 var(--mono);letter-spacing:.18em;text-transform:uppercase}
 .hint{display:flex;align-items:center;gap:12px;margin:6px 0 0;font:500 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase}
@@ -113,10 +131,25 @@ main{position:relative;z-index:1}
 .hint .rail::after{content:"";position:absolute;left:0;right:0;top:-40%;height:40%;background:var(--ink);animation:rail 1.6s cubic-bezier(.6,0,.3,1) infinite}
 @keyframes rail{to{top:100%}}
 @media (max-width:860px){
-  .names{flex-direction:column;gap:0;font-size:clamp(46px,13.5vw,84px)}
+  /* phones: the names sit inside a jharokha (cusped palace window); the 3D gateway stands below it */
+  .hero{padding-top:calc(70px + env(safe-area-inset-top,0px));padding-bottom:0}
+  .crest{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;width:min(100%,400px);margin:0 auto;box-sizing:border-box;padding:clamp(46px,14vw,64px) 26px 22px}
+  .jharokha{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .jharokha .jh-fill{fill:var(--paper);fill-opacity:.9}
+  .jharokha .jh-line{fill:none;stroke:var(--ink);stroke-width:1.5;vector-effect:non-scaling-stroke}
+  .jharokha .jh-inner{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+  .jharokha .jh-dome{fill:var(--accent);stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke}
+  .crest > :not(.jharokha){position:relative}
+  .hero .names{margin-block:0;flex-direction:column;gap:0;font-size:clamp(40px,12.5vw,66px);line-height:1.12;text-shadow:none}
   .names .n-l,.names .n-r{text-align:center;align-items:center}
-  .hero{justify-content:flex-start;gap:18px}
-  .hero-foot{margin-top:auto}
+  .names .n-hi{font-size:.34em;padding-top:0;text-shadow:none}
+  .names .amp{line-height:1}
+  .greet{font-size:18px}
+  .hero-foot{gap:6px;margin-top:6px}
+  .hero-foot .line{font-size:15.5px;line-height:1.45;max-width:30ch}
+  .hero-foot .when{font-size:11.5px;letter-spacing:.16em}
+  .hero .hint{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:max-content;margin:0 auto;padding:9px 16px;border:1.5px solid var(--ink);border-radius:999px;background:color-mix(in srgb,var(--paper) 92%,transparent);font-size:11px;gap:10px}
+  .hint .rail{height:16px}
 }
 
 /* ceremony slip */
@@ -135,10 +168,25 @@ main{position:relative;z-index:1}
 .btn.ghost:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .btn svg{width:16px;height:16px}
 .slip .row{display:flex;flex-wrap:wrap;gap:10px}
+/* kangura: the merlon battlement of a Rajput fort, crowning each slip (drawn in the current ink colour) */
+.slip::before{content:"";position:absolute;left:-7.5px;right:-7.5px;bottom:calc(100% + 7px);height:15px;background:var(--ink);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='15'%3E%3Cpath d='M0 15V12H4V6L7 4L8 1.5L11 0L14 1.5L15 4L18 6V12H22V15Z'/%3E%3C/svg%3E") repeat-x left bottom/22px 15px;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='15'%3E%3Cpath d='M0 15V12H4V6L7 4L8 1.5L11 0L14 1.5L15 4L18 6V12H22V15Z'/%3E%3C/svg%3E") repeat-x left bottom/22px 15px}
+.slip .lg{display:inline}
 @media (max-width:860px){
-  .ev .stick{align-items:flex-end;padding-bottom:18px}
-  .slip{width:100%;padding:20px 20px 18px;gap:10px}
-  .ev-hi{font-size:56px}
+  .ev .stick{align-items:flex-end;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .slip{width:100%;padding:16px 18px 16px;gap:10px;background:color-mix(in srgb,var(--paper) 95%,transparent)}
+  .kicker{font-size:10.5px}
+  .ev-title{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 12px;line-height:1}
+  .ev-hi{font-size:clamp(40px,11.5vw,52px);line-height:1.3;padding-top:0}
+  .ev-en{font-size:clamp(20px,5.6vw,24px)}
+  .ev-meta{gap:8px;padding:10px 0;grid-template-columns:minmax(0,1fr)}
+  .ev-meta dt{font-size:10px}
+  .ev-meta dd{font-size:16px;margin-top:1px}
+  .ev-meta .muted{font-size:13.5px;line-height:1.4}
+  .slip .row{flex-wrap:nowrap;gap:8px}
+  .slip .row .btn{flex:1 1 auto;min-height:44px;padding:0 12px;font-size:14px}
+  .slip .lg{display:none}
 }
 
 /* vows */
@@ -150,8 +198,12 @@ main{position:relative;z-index:1}
 .vow-dots li{width:22px;height:4px;background:color-mix(in srgb,var(--ink) 30%,transparent);transition:background .4s}
 .vow-dots li.on{background:var(--accent)}
 @media (max-width:860px){
-  #shadi .stick{flex-direction:column;justify-content:flex-end;align-items:stretch;gap:12px}
-  .vows{position:static;width:auto;text-align:left;align-items:flex-start;order:-1}
+  #shadi .stick{flex-direction:column;justify-content:flex-end;align-items:stretch;gap:30px}
+  /* the vow sits on its own paper chip so it reads over the garlands */
+  .vows{position:static;width:auto;text-align:left;align-items:flex-start;order:-1;gap:6px;padding:10px 14px;background:color-mix(in srgb,var(--paper) 92%,transparent);border:1.5px solid var(--ink)}
+  .vow-n{font-size:22px;line-height:1.3}.vow-n b{font-size:1.6em}
+  .vow-t{font-size:15.5px;min-height:2.8em}
+  .vow-dots li{width:18px}
   #shadi .kicker{display:none}
 }
 
@@ -167,9 +219,20 @@ main{position:relative;z-index:1}
 .count b{font-size:clamp(30px,3.4vw,48px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .count span{font:500 11px/1.3 var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-top:6px}
 .count span i{font-style:normal;font-family:var(--script);font-size:14px;letter-spacing:0;text-transform:none;display:block}
+@media (max-width:860px){
+  .fin{gap:14px;padding-top:calc(84px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .fin h2{font-size:clamp(40px,12vw,64px);line-height:1.15}
+  .fin-par{flex-direction:column;gap:6px;padding:12px 14px;font-size:14.5px;background:color-mix(in srgb,var(--paper) 92%,transparent);border:1.5px solid var(--ink);text-shadow:none}
+  .count{gap:8px;align-self:stretch}
+  .count li{flex:1 1 0;min-width:0;padding:8px 4px;background:color-mix(in srgb,var(--paper) 94%,transparent)}
+  .count span{font-size:10px;letter-spacing:.1em}
+}
 
 /* details (normal flow, solid paper) */
 .details{position:relative;z-index:2;background:#EFE2C4;color:#1C1209;border-top:1.5px solid #1C1209}
+.details::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:15px;background:#1C1209;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='15'%3E%3Cpath d='M0 15V12H4V6L7 4L8 1.5L11 0L14 1.5L15 4L18 6V12H22V15Z'/%3E%3C/svg%3E") repeat-x left bottom/22px 15px;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='15'%3E%3Cpath d='M0 15V12H4V6L7 4L8 1.5L11 0L14 1.5L15 4L18 6V12H22V15Z'/%3E%3C/svg%3E") repeat-x left bottom/22px 15px}
 .band-tri{height:34px;background-color:#EFE2C4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='34'%3E%3Cpath d='M0 4H28M0 30H28' stroke='%231C1209' stroke-width='2.5'/%3E%3Cpath d='M2 28 14 8 26 28Z' fill='%23C2271B' stroke='%231C1209' stroke-width='1.5'/%3E%3Cpath d='M8.5 28 14 18.5 19.5 28Z' fill='%23F2B321'/%3E%3Ccircle cx='0' cy='14' r='2.4' fill='%232E6B34'/%3E%3Ccircle cx='28' cy='14' r='2.4' fill='%232E6B34'/%3E%3C/svg%3E")}
 .wrap{max-width:1160px;margin:0 auto;padding-block:96px;padding-left:var(--gutter-l);padding-right:var(--gutter-r)}
 .sec-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;margin-bottom:40px}
@@ -226,7 +289,8 @@ fieldset.field{border:0;padding:0;margin:0}
 /* floating RSVP button on phones (the chapter nav is hidden there) */
 .fab{position:fixed;right:var(--gutter-r);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;display:none;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:1.5px solid var(--ink);background:var(--accent);color:var(--paper);font:600 15px/1 var(--display);box-shadow:4px 4px 0 var(--ink);cursor:pointer;transition:opacity .3s,transform .3s}
 .fab.is-off{opacity:0;transform:translateY(20px);pointer-events:none}
-@media (max-width:860px){.fab{display:inline-flex}}
+/* on phones it lives in the header, so it never covers a card or the countdown */
+@media (max-width:860px){.fab{display:inline-flex;position:static;min-height:44px;padding:0 16px;font-size:14px;box-shadow:3px 3px 0 var(--ink)}}
 
 /* the couple's wish on each slip */
 .ev-ask{margin:0;padding:12px 14px;border:1.5px dashed var(--accent);display:grid;gap:4px}
@@ -287,13 +351,16 @@ html.fallback #shadi .stick{flex-direction:column;justify-content:center}
   <div id="journey">
     <section id="gate" class="chap" aria-label="Invitation">
       <div class="stick hero">
-        <p class="greet"><span lang="hi">प्रिय</span> <span data-guest>family &amp; friends</span>,</p>
-        <h1 class="names"><span class="n-l"><span class="n-en" data-bind="bride">Saloni</span><span class="n-hi" lang="hi" data-bind="brideHi">सलोनी</span></span><span class="amp">&amp;</span><span class="n-r"><span class="n-en" data-bind="groom">Shreyansh</span><span class="n-hi" lang="hi" data-bind="groomHi">श्रेयांश</span></span></h1>
-        <div class="hero-foot">
-          <p class="line">request the pleasure of your company as they tie the knot, across three days of celebration.</p>
-          <p class="when"><span data-bind="dateRange">Feb 2027</span> · <span data-bind="city">City</span></p>
-          <p class="hint"><span class="rail" aria-hidden="true"></span>Scroll to open the doors</p>
+        <div class="crest">
+          <svg class="jharokha" viewBox="0 0 100 124" preserveAspectRatio="none" aria-hidden="true"><path class="jh-fill"/><path class="jh-line"/><path class="jh-inner"/></svg>
+          <p class="greet"><span lang="hi">प्रिय</span> <span data-guest>family &amp; friends</span>,</p>
+          <h1 class="names"><span class="n-l"><span class="n-en" data-bind="bride">Saloni</span><span class="n-hi" lang="hi" data-bind="brideHi">सलोनी</span></span><span class="amp">&amp;</span><span class="n-r"><span class="n-en" data-bind="groom">Shreyansh</span><span class="n-hi" lang="hi" data-bind="groomHi">श्रेयांश</span></span></h1>
+          <div class="hero-foot">
+            <p class="line">request the pleasure of your company as they tie the knot, across three days of celebration.</p>
+            <p class="when"><span data-bind="dateRange">Feb 2027</span> · <span data-bind="city">City</span></p>
+          </div>
         </div>
+        <p class="hint"><span class="rail" aria-hidden="true"></span>Scroll to open the doors</p>
       </div>
     </section>
 
@@ -307,7 +374,7 @@ html.fallback #shadi .stick{flex-direction:column;justify-content:center}
             <div><dt>शुभ मुहूर्त · When</dt><dd data-f="when">[Date · Time]</dd></div>
             <div><dt>स्थान · Where</dt><dd><span data-f="venue">[Venue]</span><br><span class="muted" data-f="address">[Address]</span></dd></div>
           </dl>
-          <div class="row"><a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener">Open in Google Maps <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
+          <div class="row"><a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener"><span><span class="lg">Open in </span>Google Maps</span> <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
         </article>
       </div>
     </section>
@@ -323,8 +390,8 @@ html.fallback #shadi .stick{flex-direction:column;justify-content:center}
             <div><dt>स्थान · Where</dt><dd><span data-f="venue">[Venue]</span><br><span class="muted" data-f="address">[Address]</span></dd></div>
           </dl>
           <div class="row">
-            <a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener">Open in Google Maps <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
-            <button class="btn ghost" id="dhol" type="button"><span lang="hi">ढोल बजाइए</span> · Play the dhol</button>
+            <a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener"><span><span class="lg">Open in </span>Google Maps</span> <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a>
+            <button class="btn ghost" id="dhol" type="button" aria-label="Play the dhol"><span><span lang="hi">ढोल बजाइए</span><span class="lg"> · Play the dhol</span></span></button>
           </div>
         </article>
       </div>
@@ -340,7 +407,7 @@ html.fallback #shadi .stick{flex-direction:column;justify-content:center}
             <div><dt>शुभ मुहूर्त · When</dt><dd data-f="when">[Date · Time]</dd></div>
             <div><dt>स्थान · Where</dt><dd><span data-f="venue">[Venue]</span><br><span class="muted" data-f="address">[Address]</span></dd></div>
           </dl>
-          <div class="row"><a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener">Open in Google Maps <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
+          <div class="row"><a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener"><span><span class="lg">Open in </span>Google Maps</span> <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
         </article>
       </div>
     </section>
@@ -355,7 +422,7 @@ html.fallback #shadi .stick{flex-direction:column;justify-content:center}
             <div><dt>शुभ मुहूर्त · When</dt><dd data-f="when">[Date · Time]</dd></div>
             <div><dt>स्थान · Where</dt><dd><span data-f="venue">[Venue]</span><br><span class="muted" data-f="address">[Address]</span></dd></div>
           </dl>
-          <div class="row"><a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener">Open in Google Maps <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
+          <div class="row"><a class="btn" data-f="maps" href="https://www.google.com/maps" target="_blank" rel="noopener"><span><span class="lg">Open in </span>Google Maps</span> <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></div>
         </article>
         <aside class="vows" aria-live="polite">
           <p class="vow-n"><span lang="hi">फेरा</span> <b id="vowN">1</b> / 7</p>
@@ -528,6 +595,33 @@ if (guest && !reserved.includes(guest.toLowerCase())) {
   document.getElementById('rName').value = guest;
 }
 
+/* ---------- jharokha frame for the phone hero: a cusped (multifoil) arch with a small dome ---------- */
+{
+  const arch = (x0, x1, spring, apex, bottom, lobes, amp) => {
+    const cx = (x0 + x1) / 2, n = 140, raw = [];
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, t = s <= 0.5 ? s * 2 : (1 - s) * 2, u = 1 - t;
+      const cy = spring + (apex - spring) * 0.85;
+      const lx = u * u * x0 + 2 * u * t * x0 + t * t * cx, y = u * u * spring + 2 * u * t * cy + t * t * apex;
+      raw.push([s <= 0.5 ? lx : 2 * cx - lx, y]);
+    }
+    const pts = raw.map(([x, y], i) => {
+      const a = raw[Math.max(0, i - 1)], b = raw[Math.min(n, i + 1)];
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L;
+      if (nx * (x - cx) + ny * (y - (spring + 12)) < 0) { nx = -nx; ny = -ny; }
+      const d = amp * Math.abs(Math.sin(Math.PI * lobes * (i / n)));
+      return (x + nx * d).toFixed(2) + ' ' + (y + ny * d).toFixed(2);
+    });
+    return `M${x0} ${bottom}L${pts.join('L')}L${x1} ${bottom}Z`;
+  };
+  const svg = document.querySelector('.jharokha');
+  if (svg) svg.innerHTML =
+    `<path class="jh-fill" d="${arch(1, 99, 34, 8, 123, 9, 1.6)}"/>` +
+    `<path class="jh-line" d="${arch(1, 99, 34, 8, 123, 9, 1.6)}"/>` +
+    `<path class="jh-inner" d="${arch(4.5, 95.5, 36, 12.5, 119.5, 9, 1.3)}"/>` +
+    `<path class="jh-dome" d="M44.5 8.2C44 3.5 47.5 1 50 -3.5C52.5 1 56 3.5 55.5 8.2Z"/><path class="jh-line" d="M50 -3.5V-7"/>`;
+}
+
 /* =========================================================
    RENDERER + INK POST-PROCESS
    ========================================================= */
@@ -539,6 +633,8 @@ renderer.setClearColor(0x000000, 0);
 // The ink post-process runs ~20 texture reads + fbm per pixel, so pixel count is the main cost.
 // Start modest; the frame loop lowers it further if the device can't keep up.
 const DPR = Math.min(window.devicePixelRatio || 1, innerWidth < 800 ? 1.25 : 1.5);
+// Fewer particles and floaters overall, and fewer still on phones: the scene should frame the text, not compete with it.
+const LESS = innerWidth < 860 ? 0.6 : 1;
 renderer.setPixelRatio(DPR);
 
 const scene = new THREE.Scene();
@@ -716,7 +812,7 @@ function makeDots(count, fill, mode = 0) {
       void main(){
         vec3 p = position; float T = uTime;
         if (uMode > 0.5 && uMode < 1.5) {
-          float H = 6.5; float hh = mod(aP.w * H + T * aP.z * 0.9, H);
+          float H = 4.8; float hh = mod(aP.w * H + T * aP.z * 0.9, H);
           float ang = aP.y + T * aP.z * 1.6 + hh * 0.7; float r = aP.x * (0.22 + hh / H * 1.15);
           p = vec3(cos(ang) * r, hh + 0.6, sin(ang) * r);
         } else if (uMode > 1.5) {
@@ -1234,7 +1330,7 @@ const Z = { gate: 0, tilak: -30, sangeet: -60, haldi: -90, shadi: -120, finale: 
     const pi = new THREE.InstancedMesh(pg, flowerMat, 30), d = new THREE.Object3D();
     for (let i = 0; i < 30; i++) { const a = Math.random() * 6.28, r = 0.6 + Math.random() * 1.2; d.position.set(Math.cos(a) * r, 0.15, Math.sin(a) * r); d.rotation.set(-Math.PI / 2 + (Math.random() - 0.5) * 0.4, 0, Math.random() * 6.28); d.updateMatrix(); pi.setMatrixAt(i, d.matrix); }
     spin.add(pi); }
-  g.add(makeDots(260, () => ({ p: [(Math.random() - 0.5) * 9, Math.random() * 8, (Math.random() - 0.5) * 5], c: Math.random() < 0.7 ? C.red : C.yellow, s: 0.06 + Math.random() * 0.07, q: [Math.random() * 6, 0, 0.25 + Math.random() * 0.35, 8] }), 2));
+  g.add(makeDots(Math.round(140 * LESS), () => ({ p: [(Math.random() - 0.5) * 9, Math.random() * 8, (Math.random() - 0.5) * 5], c: Math.random() < 0.7 ? C.red : C.yellow, s: 0.06 + Math.random() * 0.07, q: [Math.random() * 6, 0, 0.25 + Math.random() * 0.35, 8] }), 2));
   stations.tilak = { group: g, spin, wideX: 2.7, narrowY: 3.2 };
 }
 
@@ -1269,10 +1365,10 @@ const Z = { gate: 0, tilak: -30, sangeet: -60, haldi: -90, shadi: -120, finale: 
     const bead = new THREE.Mesh(new THREE.SphereGeometry(0.07, 14, 10), wood); bead.position.copy(rope.getPointAt(tB)); dhol.add(bead);
   }
   const rings = [];
-  for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.5 + i * 0.55, 0.045, 10, 160), inkMat(i % 2 ? C.yellow : C.pink, { emissive: 1 })); r.rotation.set(Math.PI / 2 + (i - 1.5) * 0.25, i * 0.4, 0); hold.add(r); rings.push(r); }
+  for (let i = LESS < 1 ? 2 : 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.5 + i * 0.55, 0.045, 10, 160), inkMat(i % 2 ? C.yellow : C.pink, { emissive: 1 })); r.rotation.set(Math.PI / 2 + (i - 1.5) * 0.25, i * 0.4, 0); hold.add(r); rings.push(r); }
   const blooms = new THREE.Group(); hold.add(blooms);
   [geos.petunia, geos.gerberaPink, geos.marigold, geos.petunia, geos.rosePink, geos.gerberaYellow].forEach((geo, i) => { const f = flower(geo, 0.42); const a = (i / 6) * Math.PI * 2; f.position.set(Math.cos(a) * 3.0, Math.sin(a * 2) * 0.6, Math.sin(a) * 3.0); f.rotation.set(Math.PI / 2 - 0.3, 0, a); blooms.add(f); });
-  g.add(makeDots(380, () => ({ p: [(Math.random() - 0.5) * 22, Math.random() * 11 - 1, -3 - Math.random() * 8], c: Math.random() < 0.8 ? C.cream : C.yellow, s: 0.05 + Math.random() * 0.06 })));
+  g.add(makeDots(Math.round(220 * LESS), () => ({ p: [(Math.random() - 0.5) * 22, Math.random() * 11 - 1, -3 - Math.random() * 8], c: Math.random() < 0.8 ? C.cream : C.yellow, s: 0.05 + Math.random() * 0.06 })));
   stations.sangeet = { group: g, dhol, hold, rings, blooms, wideX: 2.8, narrowY: 2.8, pulse: 0 };
 }
 
@@ -1297,7 +1393,7 @@ const Z = { gate: 0, tilak: -30, sangeet: -60, haldi: -90, shadi: -120, finale: 
     const kf = flower(geos.marigold, 0.25); kf.position.set(s * 3.0, 0.4, 1.2); g.add(kf);
   });
   const pal = [C.yellow, C.yellow, C.orange, '#FFD95A', C.cream, C.red];
-  const storm = makeDots(1500, () => ({ p: [0, 0, 0], c: pal[(Math.random() * pal.length) | 0], s: 0.04 + Math.random() * 0.07, q: [0.5 + Math.random() * 2.0, Math.random() * 6.283, 0.25 + Math.random() * 0.5, Math.random()] }), 1);
+  const storm = makeDots(Math.round(700 * LESS), () => ({ p: [0, 0, 0], c: pal[(Math.random() * pal.length) | 0], s: 0.04 + Math.random() * 0.07, q: [0.5 + Math.random() * 2.0, Math.random() * 6.283, 0.25 + Math.random() * 0.5, Math.random()] }), 1);
   storm.position.y = 1.0; g.add(storm);
   [-1, 1].forEach((s) => { for (let k = 0; k < 4; k++) addGarland(stations.haldi, s * (3.2 + k * 0.7), 8.4, -0.5 - k * 0.3, 16 - k * 2, k * 0.9 + (s > 0 ? 1.5 : 0)); });
 }
@@ -1358,12 +1454,12 @@ const pheraRings = [];
 const travellers = [];
 {
   const kinds = [geos.gerberaOrange, geos.roseRed, geos.petunia, geos.peony, geos.dahlia, geos.gerberaPink, geos.marigold, geos.lily, geos.rosePink, geos.gerberaYellow];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0, n = LESS < 1 ? 10 : 16; i < n; i++) {
     const m = flower(kinds[i % kinds.length], 0.45 + Math.random() * 0.3); m.rotation.order = 'XZY'; m.userData.managed = true; scene.add(m);
     travellers.push({ f: m, cx: (Math.random() < 0.5 ? -1 : 1) * (4.5 + Math.random() * 4), cy: 1 + Math.random() * 6, cz: 4 - Math.random() * 156, r: 0.8 + Math.random() * 1.5, sp: (0.15 + Math.random() * 0.25) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6, rx: Math.random() * 6, ry: Math.random() * 6 });
   }
 }
-const drift = makeDots(500, () => ({ p: [(Math.random() - 0.5) * 22, Math.random() * 12 - 1, 6 - Math.random() * 162], c: [C.orange, C.yellow, C.red, C.pink][(Math.random() * 4) | 0], s: 0.07 + Math.random() * 0.1, q: [Math.random() * 6, 0, 0.12 + Math.random() * 0.2, 12] }), 2);
+const drift = makeDots(Math.round(260 * LESS), () => ({ p: [(Math.random() - 0.5) * 22, Math.random() * 12 - 1, 6 - Math.random() * 162], c: [C.orange, C.yellow, C.red, C.pink][(Math.random() * 4) | 0], s: 0.07 + Math.random() * 0.1, q: [Math.random() * 6, 0, 0.12 + Math.random() * 0.2, 12] }), 2);
 drift.position.y = -1; scene.add(drift);
 
 const gCount = garlands.reduce((a, s) => a + s.n + 1, 0);
@@ -1390,7 +1486,7 @@ const texAtlas = canvasTex(1024, 512, (g) => {
   ring(g, cx(7), cy(7), 10, 5, 92, 46, [C.pink, '#F7A8C0'], { lw: 4 }); circle(g, cx(7), cy(7), 22, C.yellow, 3);
 });
 const sprGeo = new THREE.PlaneGeometry(1, 1);
-const SPR_AMB = 170, SPR_BURST = 96, SPR = SPR_AMB + SPR_BURST;
+const SPR_AMB = LESS < 1 ? 56 : 90, SPR_BURST = 96, SPR = SPR_AMB + SPR_BURST;
 const aAtlas = new Float32Array(SPR * 2), aRot = new Float32Array(SPR), aFlut = new Float32Array(SPR);
 sprGeo.setAttribute('aAtlas', new THREE.InstancedBufferAttribute(aAtlas, 2));
 sprGeo.setAttribute('aRot', new THREE.InstancedBufferAttribute(aRot, 1));
@@ -1503,6 +1599,16 @@ function resize() {
   dotMats.forEach((m) => { m.uniforms.uScale.value = ps; });
   const wide = w / h > 1.05;
   Object.values(stations).forEach((s) => { s.group.position.x = wide ? s.wideX : 0; s.group.position.y = wide ? 0 : s.narrowY; });
+  portrait = w / h < 0.8; appliedLift = NaN;
+}
+// Portrait phones: the slip fills the lower half, so the projection is shifted (setViewOffset)
+// to draw each tableau in the free upper half instead of hiding it behind the text.
+let portrait = false, appliedLift = NaN;
+function applyLift(lift) {
+  if (lift === appliedLift) return;
+  appliedLift = lift;
+  if (lift) camera.setViewOffset(innerWidth, innerHeight, 0, lift * innerHeight, innerWidth, innerHeight);
+  else camera.clearViewOffset();
 }
 addEventListener('resize', resize);
 resize();
@@ -1534,10 +1640,16 @@ function applyLook() {
   root.style.setProperty('--paper', css(look.pr, look.pg, look.pb));
   root.style.setProperty('--ink', css(look.ir, look.ig, look.ib));
   root.style.setProperty('--accent', css(look.ar, look.ag, look.ab));
+  // match the phone's browser bar to the scene's paper
+  if (themeMeta) themeMeta.content = css(look.pr, look.pg, look.pb);
 }
+const themeMeta = document.querySelector('meta[name="theme-color"]');
 applyLook();
 
-const cam = { px: 0, py: 7.4, pz: 30, tx: 0, ty: 7.8, tz: 0, door: 0, orbit: 0, phera: 0 };
+// lift: vertical view shift on portrait screens (fraction of the screen; + moves the scene up)
+// back: extra distance on portrait at the gate, so the whole palace fits under the jharokha
+const cam = { px: 0, py: 7.4, pz: 30, tx: 0, ty: 7.8, tz: 0, door: 0, orbit: 0, phera: 0, lift: -0.2, back: 8 };
+const LIFT = { tilak: 0.08, sangeet: 0.1, haldi: 0.08, shadi: 0.19, finale: 0.02 };
 const intro = { z: 9, y: 2.2 };
 // Lenis already smooths the scroll, so keep scrub lag short or the two delays stack up and feel sluggish.
 const SCRUB = reduce ? true : 0.5, SCRUB_UI = reduce ? true : 0.3;
@@ -1545,6 +1657,7 @@ const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger:
 const G = CH[0].vh / 230; // gate beats were authored for a 230vh gate
 tl.to(cam, { door: 1, duration: 90 * G, ease: 'power2.inOut' }, 20 * G)
   .to(cam, { pz: 9, py: 4.2, ty: 4.0, duration: 90 * G, ease: 'power1.inOut' }, 40 * G)
+  .to(cam, { back: 0, lift: 0, duration: 90 * G, ease: 'power1.inOut' }, 30 * G)
   .to(cam, { pz: -1.5, tz: -14, ty: 2.6, py: 3.0, duration: 100 * G, ease: 'power1.in' }, 130 * G);
 let at = CH[0].vh;
 const arrive = { tilak: [0, 3.2, -17.5, 0, 2.2, -30], sangeet: [0, 3.0, -46.0, 0, 2.6, -60], haldi: [0, 6.0, -78.5, 0, 2.4, -90], shadi: [0, 5.2, -106.5, 0, 2.2, -120], finale: [0, 3.4, -137.5, 0, 4.3, -150] };
@@ -1552,7 +1665,7 @@ const arrive = { tilak: [0, 3.2, -17.5, 0, 2.2, -30], sangeet: [0, 3.0, -46.0, 0
   const D = CH.find((c) => c.id === name).vh;
   const travel = name === 'shadi' ? D * 0.16 : D * 0.38;
   const [px, py, pz, tx, ty, tz] = arrive[name];
-  tl.to(cam, { px, py, pz, tx, ty, tz, duration: travel, ease: 'power2.inOut' }, at)
+  tl.to(cam, { px, py, pz, tx, ty, tz, lift: LIFT[name], duration: travel, ease: 'power2.inOut' }, at)
     .to(look, { ...toLook(name), duration: travel * 0.8, ease: 'power1.inOut', onUpdate: applyLook }, at + travel * 0.1);
   if (name === 'shadi') {
     tl.set(cam, { orbit: 1 }, at + travel)
@@ -1577,7 +1690,9 @@ document.querySelectorAll('.ev').forEach((sec) => {
     .to(slip, { autoAlpha: 0, y: -50, duration: 0.07, ease: 'power2.in' }, 0.93);
   if (sec.id === 'shadi') {
     const vows = sec.querySelector('.vows');
-    st.fromTo(vows, { autoAlpha: 0, x: 40 }, { autoAlpha: 1, x: 0, duration: 0.06 }, 0.16).to(vows, { autoAlpha: 0, duration: 0.05 }, 0.94);
+    // on phones the vows sit above the slip, so they rise in rather than slide (no sideways overflow)
+    const vFrom = innerWidth <= 860 ? { autoAlpha: 0, y: 24 } : { autoAlpha: 0, x: 40 };
+    st.fromTo(vows, vFrom, { autoAlpha: 1, x: 0, y: 0, duration: 0.06 }, 0.16).to(vows, { autoAlpha: 0, duration: 0.05 }, 0.94);
   }
 });
 // hero: names part like the doors
@@ -1585,7 +1700,7 @@ gsap.timeline({ scrollTrigger: { trigger: '#gate', start: 'top top', end: 'botto
   .to({}, { duration: 1 }, 0)
   .to('.names .n-l', { xPercent: -30, autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0.1)
   .to('.names .n-r', { xPercent: 30, autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0.1)
-  .to('.names .amp, .greet, .hero-foot', { autoAlpha: 0, y: -30, duration: 0.2 }, 0.08);
+  .to('.names .amp, .greet, .hero-foot, .jharokha, .hero .hint', { autoAlpha: 0, y: -30, duration: 0.2 }, 0.08);
 // finale: names + countdown
 gsap.timeline({ scrollTrigger: { trigger: '#finale', start: 'top top', end: 'bottom bottom', scrub: SCRUB_UI } })
   .to({}, { duration: 1 }, 0)
@@ -1614,7 +1729,7 @@ function jump(id) {
   const top = el.getBoundingClientRect().top + scrollY;
   const frac = { gate: 0, tilak: 0.5, sangeet: 0.5, haldi: 0.5, shadi: 0.25, finale: 0.5, details: 0 }[id] ?? 0;
   const y = top + Math.max(0, el.offsetHeight - innerHeight) * frac;
-  if (lenis) lenis.scrollTo(y, { duration: 2.2 }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+  if (lenis) lenis.scrollTo(y, { duration: 1.6 }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
 }
 document.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); jump(b.dataset.jump); }));
 
@@ -1735,9 +1850,10 @@ function frame() {
     camera.position.set(sx + Math.sin(a) * R, 5.2 + sy + Math.sin(a * 7) * 0.25, Z.shadi + Math.cos(a) * R);
     camera.lookAt(sx, 2.2 + sy, Z.shadi);
   } else {
-    camera.position.set(cam.px + sm.x * 0.8, cam.py - sm.y * 0.5 + intro.y, cam.pz + intro.z);
+    camera.position.set(cam.px + sm.x * 0.8, cam.py - sm.y * 0.5 + intro.y, cam.pz + intro.z + (portrait ? cam.back : 0));
     camera.lookAt(cam.tx + sm.x * 0.3, cam.ty, cam.tz);
   }
+  applyLift(portrait ? Math.round(cam.lift * 1000) / 1000 : 0);
   camQ.copy(camera.quaternion);
   { // fog starts just behind whatever the camera is looking at, so the next tableau stays hidden
     const d = cam.orbit > 0.5 ? 13.5 : Math.hypot(camera.position.x - cam.tx, camera.position.y - cam.ty, camera.position.z - cam.tz);
@@ -1830,16 +1946,16 @@ const nl = new SplitText('.names .n-en', { type: 'chars' });
 const cnt = { v: 0 };
 const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
 gsap.set(nl.chars, { yPercent: 70, autoAlpha: 0 });
-gsap.to(cnt, { v: 100, duration: reduce ? 0.2 : 1.8, ease: 'power2.inOut', onUpdate: () => { counter.textContent = deva(Math.round(cnt.v)); } });
-Promise.all([fontsReady, new Promise((r) => setTimeout(r, reduce ? 200 : 1900))]).then(() => {
+gsap.to(cnt, { v: 100, duration: reduce ? 0.2 : 1.1, ease: 'power2.inOut', onUpdate: () => { counter.textContent = deva(Math.round(cnt.v)); } });
+Promise.all([fontsReady, new Promise((r) => setTimeout(r, reduce ? 200 : 1200))]).then(() => {
   if (lenis) { lenis.start(); lenis.scrollTo(0, { immediate: true, force: true }); } else window.scrollTo(0, 0);
   ScrollTrigger.refresh();
   const it = gsap.timeline();
-  it.to(loader, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0.01 : 1.1, ease: 'expo.inOut' })
+  it.to(loader, { clipPath: 'inset(0% 0% 100% 0%)', duration: reduce ? 0.01 : 0.8, ease: 'expo.inOut' })
     .set(loader, { display: 'none' })
-    .to(nl.chars, { yPercent: 0, autoAlpha: 1, duration: reduce ? 0.01 : 1.2, ease: 'expo.out', stagger: 0.035 }, '-=0.5')
-    .from('.greet, .names .amp, .names .n-hi, .hero-foot > *', { autoAlpha: 0, y: 20, duration: reduce ? 0.01 : 0.8, stagger: 0.08 }, '-=0.9')
-    .to(intro, { z: 0, y: 0, duration: reduce ? 0.01 : 2.6, ease: 'power3.out' }, 0.2);
+    .to(nl.chars, { yPercent: 0, autoAlpha: 1, duration: reduce ? 0.01 : 1.0, ease: 'expo.out', stagger: 0.03 }, '-=0.4')
+    .from('.jharokha, .greet, .names .amp, .names .n-hi, .hero-foot > *, .hero .hint', { autoAlpha: 0, y: 20, duration: reduce ? 0.01 : 0.7, stagger: 0.06 }, '-=0.8')
+    .to(intro, { z: 0, y: 0, duration: reduce ? 0.01 : 2.0, ease: 'power3.out' }, 0.15);
 });
 </script>
 </body>
